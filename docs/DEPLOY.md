@@ -21,8 +21,19 @@ O navegador nunca acessa o banco de dados.
 4. Render lê [`render.yaml`](../render.yaml) e cria:
    - `library-db` — PostgreSQL gerenciado
    - `library-api` — Docker com a API Go
-   - `library-frontend` — Docker com o Next.js (aponta automaticamente para a API)
+   - `library-frontend` — Docker com o Next.js
 5. Aplique o blueprint e aguarde o deploy.
+
+6. Abra o serviço `library-api` no painel do Render e copie a URL pública
+   (exemplo: `https://library-api-xxxx.onrender.com`).
+
+7. Abra o serviço `library-frontend` → **Environment** → adicione a variável:
+
+   | Chave | Valor |
+   | ----- | ----- |
+   | `API_BASE_URL` | `https://library-api-xxxx.onrender.com` |
+
+   Salve e aguarde o redeploy automático do frontend.
 
 ## 2. Verifique os serviços
 

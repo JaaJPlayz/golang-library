@@ -38,11 +38,6 @@ services:
     dockerfilePath: ./Dockerfile
     autoDeploy: true
     envVars:
-      - key: API_BASE_URL
-        fromService:
-          type: web
-          name: library-api
-          property: url
       - key: PORT
         value: "3000"
       - key: NEXT_TELEMETRY_DISABLED
