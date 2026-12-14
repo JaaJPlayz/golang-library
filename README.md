@@ -333,6 +333,13 @@ frontend typecheck, generated-type sync check, lint and production build.
 
 ## Deployment notes
 
+The recommended production setup is **Vercel** for the frontend and **Render**
+for the Go API and PostgreSQL. See [`docs/DEPLOY.md`](docs/DEPLOY.md) for the
+step-by-step guide and the included [`render.yaml`](render.yaml) blueprint.
+
+GitHub Pages is not supported because it cannot run the Next.js server, Server
+Actions or the Go API.
+
 - Set `DATABASE_URL` to a production PostgreSQL instance with TLS enabled
   (`sslmode=require` or stricter).
 - Run `go run ./cmd/migrate` (or set `AUTO_MIGRATE=true`) before starting the
