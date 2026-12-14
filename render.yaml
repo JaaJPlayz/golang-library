@@ -1,5 +1,5 @@
-# Render blueprint: Go API + managed PostgreSQL.
-# Import this repository at https://dashboard.render.com/blueprints
+# Render blueprint: API Go + frontend Next.js + PostgreSQL (tudo no Render).
+# Importe este repositório em https://dashboard.render.com/blueprints
 databases:
   - name: library-db
     databaseName: library
@@ -28,3 +28,24 @@ services:
         value: info
       - key: DB_MAX_CONNS
         value: "10"
+
+  - type: web
+    name: library-frontend
+    runtime: docker
+    plan: free
+    region: oregon
+    rootDir: frontend
+    dockerfilePath: ./Dockerfile
+    autoDeploy: true
+    envVars:
+      - key: API_BASE_URL
+        fromService:
+          type: web
+          name: library-api
+          property: url
+      - key: PORT
+        value: "3000"
+      - key: NEXT_TELEMETRY_DISABLED
+        value: "1"
+      - key: NEXT_STANDALONE
+        value: "true"
