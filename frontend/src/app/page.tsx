@@ -6,12 +6,12 @@ import {
   CalendarClockIcon,
   CircleAlertIcon,
   LibraryBigIcon,
+  UserRoundIcon,
   UsersIcon,
 } from "lucide-react";
 import { Suspense } from "react";
 import type { ReactNode } from "react";
-import { listAuthors, listBooks, listLoans } from "@/lib/api";
-import { getLoanStatus } from "@/lib/format";
+import { listAuthors, listBooks, listLoans, listMembers } from "@/lib/api";
 import { CardsSkeleton, StatsSkeleton } from "@/components/skeletons";
 import { StatCard } from "@/components/stat-card";
 import { ErrorState } from "@/components/error-state";
@@ -45,7 +45,7 @@ export default function DashboardPage() {
         <DashboardLists />
       </Suspense>
 
-      <section className="grid gap-4 sm:grid-cols-3">
+      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <QuickLink
           href="/books"
           title="Books"
@@ -59,6 +59,12 @@ export default function DashboardPage() {
           icon={<UsersIcon className="size-4" />}
         />
         <QuickLink
+          href="/members"
+          title="Members"
+          description="Keep member contact details in one directory."
+          icon={<UserRoundIcon className="size-4" />}
+        />
+        <QuickLink
           href="/loans"
           title="Loans"
           description="Track borrowed copies, due dates and returns."
@@ -70,17 +76,17 @@ export default function DashboardPage() {
 }
 
 async function DashboardStats() {
-  const [books, authors, loans] = await Promise.allSettled([
-    listBooks({ limit: 1 }),
-    listAuthors({ limit: 1 }),
-    listLoans({ limit: 100 }),
-  ]);
+  const [books, authors, members, activeLoans, overdueLoans] =
+    await Promise.allSettled([
+      listBooks({ limit: 1 }),
+      listAuthors({ limit: 1 }),
+      listMembers({ limit: 1 }),
+      listLoans({ status: "active", limit: 1 }),
+      listLoans({ status: "overdue", limit: 1 }),
+    ]);
 
-  if (
-    books.status === "rejected" &&
-    authors.status === "rejected" &&
-    loans.status === "rejected"
-  ) {
+  const results = [books, authors, members, activeLoans, overdueLoans];
+  if (results.every((result) => result.status === "rejected")) {
     return (
       <ErrorState
         title="The dashboard is offline"
@@ -89,38 +95,39 @@ async function DashboardStats() {
     );
   }
 
-  const loanItems = loans.status === "fulfilled" ? loans.value.data : [];
-  const activeLoans = loanItems.filter(
-    (loan) => getLoanStatus(loan) === "active",
-  ).length;
-  const overdueLoans = loanItems.filter(
-    (loan) => getLoanStatus(loan) === "overdue",
-  ).length;
+  const total = (result: PromiseSettledResult<{ total: number }>) =>
+    result.status === "fulfilled" ? result.value.total : "—";
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
       <StatCard
         label="Books"
-        value={books.status === "fulfilled" ? books.value.total : "—"}
+        value={total(books)}
         hint="Titles in the catalog"
         icon={LibraryBigIcon}
       />
       <StatCard
         label="Authors"
-        value={authors.status === "fulfilled" ? authors.value.total : "—"}
+        value={total(authors)}
         hint="Profiles on record"
         icon={UsersIcon}
       />
       <StatCard
+        label="Members"
+        value={total(members)}
+        hint="Registered borrowers"
+        icon={UserRoundIcon}
+      />
+      <StatCard
         label="Active loans"
-        value={activeLoans}
+        value={total(activeLoans)}
         hint="Currently checked out"
         icon={CalendarClockIcon}
         tone="positive"
       />
       <StatCard
         label="Overdue"
-        value={overdueLoans}
+        value={total(overdueLoans)}
         hint="Past their due date"
         icon={CircleAlertIcon}
         tone="warning"

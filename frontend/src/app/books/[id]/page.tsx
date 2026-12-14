@@ -9,7 +9,7 @@ import {
   PencilIcon,
   UserIcon,
 } from "lucide-react";
-import { ApiError, getBook, listAuthors } from "@/lib/api";
+import { ApiError, getBook, listAllAuthors } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import { ErrorState } from "@/components/error-state";
 import { BookDialog } from "@/components/books/book-dialog";
@@ -41,7 +41,7 @@ export default async function BookDetailPage({
   let book;
   let authors;
   try {
-    [book, authors] = await Promise.all([getBook(id), listAuthors({ limit: 100 })]);
+    [book, authors] = await Promise.all([getBook(id), listAllAuthors()]);
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) {
       notFound();
@@ -50,7 +50,7 @@ export default async function BookDetailPage({
   }
 
   const author =
-    book.author ?? authors.data.find((item) => item.id === book.author_id) ?? null;
+    book.author ?? authors.find((item) => item.id === book.author_id) ?? null;
   const outOfStock = book.available_copies <= 0;
 
   return (
@@ -91,7 +91,7 @@ export default async function BookDetailPage({
             />
           ) : null}
           <BookDialog
-            authors={authors.data}
+            authors={authors}
             book={book}
             trigger={
               <Button variant="outline" size="sm">

@@ -25,6 +25,12 @@ type Repository interface {
 	UpdateAuthor(ctx context.Context, id string, params UpdateAuthorParams) (domain.Author, error)
 	DeleteAuthor(ctx context.Context, id string) error
 
+	ListMembers(ctx context.Context, filter ListMembersFilter) ([]domain.Member, int, error)
+	GetMember(ctx context.Context, id string) (domain.Member, error)
+	CreateMember(ctx context.Context, params CreateMemberParams) (domain.Member, error)
+	UpdateMember(ctx context.Context, id string, params UpdateMemberParams) (domain.Member, error)
+	DeleteMember(ctx context.Context, id string) error
+
 	ListLoans(ctx context.Context, filter ListLoansFilter) ([]domain.Loan, int, error)
 	CreateLoan(ctx context.Context, params CreateLoanParams) (domain.Loan, error)
 	GetLoanForUpdate(ctx context.Context, id string) (domain.Loan, error)
@@ -71,6 +77,24 @@ type CreateAuthorParams struct {
 type UpdateAuthorParams struct {
 	Name string
 	Bio  *string
+}
+
+type ListMembersFilter struct {
+	Search string
+	Page   int
+	Limit  int
+}
+
+type CreateMemberParams struct {
+	Name  string
+	Email string
+	Phone *string
+}
+
+type UpdateMemberParams struct {
+	Name  string
+	Email string
+	Phone *string
 }
 
 type ListLoansFilter struct {

@@ -48,6 +48,28 @@ export const authorSchema = z.object({
   ),
 });
 
+const MEMBER_PHONE_MAX = 32;
+
+export const memberSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, "Name is required.")
+    .max(255, "Name must be 255 characters or fewer."),
+  email: z
+    .email("Enter a valid email address.")
+    .max(255, "Email must be 255 characters or fewer."),
+  phone: z.preprocess(
+    (value) =>
+      typeof value === "string" && value.trim() === "" ? undefined : value,
+    z
+      .string()
+      .trim()
+      .max(MEMBER_PHONE_MAX, `Phone must be ${MEMBER_PHONE_MAX} characters or fewer.`)
+      .optional(),
+  ),
+});
+
 export const borrowSchema = z.object({
   member_name: z
     .string()
@@ -83,4 +105,5 @@ export const listQuerySchema = z.object({
 
 export type BookFormValues = z.infer<typeof bookSchema>;
 export type AuthorFormValues = z.infer<typeof authorSchema>;
+export type MemberFormValues = z.infer<typeof memberSchema>;
 export type BorrowFormValues = z.infer<typeof borrowSchema>;

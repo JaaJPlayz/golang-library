@@ -48,6 +48,14 @@ type fakeRepository struct {
 	updateAuthorParam repository.UpdateAuthorParams
 	deleteAuthorErr   error
 
+	members            []domain.Member
+	membersTotal       int
+	createMemberParams repository.CreateMemberParams
+	createMemberErr    error
+	updateMemberParams repository.UpdateMemberParams
+	updateMemberErr    error
+	deleteMemberErr    error
+
 	loans        []domain.Loan
 	loansTotal   int
 	listLoansErr error
@@ -125,6 +133,28 @@ func (f *fakeRepository) UpdateAuthor(_ context.Context, _ string, params reposi
 
 func (f *fakeRepository) DeleteAuthor(_ context.Context, _ string) error {
 	return f.deleteAuthorErr
+}
+
+func (f *fakeRepository) ListMembers(_ context.Context, _ repository.ListMembersFilter) ([]domain.Member, int, error) {
+	return f.members, f.membersTotal, nil
+}
+
+func (f *fakeRepository) GetMember(_ context.Context, _ string) (domain.Member, error) {
+	return domain.Member{}, nil
+}
+
+func (f *fakeRepository) CreateMember(_ context.Context, params repository.CreateMemberParams) (domain.Member, error) {
+	f.createMemberParams = params
+	return domain.Member{}, f.createMemberErr
+}
+
+func (f *fakeRepository) UpdateMember(_ context.Context, _ string, params repository.UpdateMemberParams) (domain.Member, error) {
+	f.updateMemberParams = params
+	return domain.Member{}, f.updateMemberErr
+}
+
+func (f *fakeRepository) DeleteMember(_ context.Context, _ string) error {
+	return f.deleteMemberErr
 }
 
 func (f *fakeRepository) ListLoans(_ context.Context, filter repository.ListLoansFilter) ([]domain.Loan, int, error) {
@@ -458,6 +488,46 @@ func TestCreateAuthorNormalizesBio(t *testing.T) {
 	}
 	if repo.createAuthorParam.Bio != nil {
 		t.Fatalf("bio = %q, want nil", *repo.createAuthorParam.Bio)
+	}
+}
+
+func TestCreateMemberNormalizesFields(t *testing.T) {
+	t.Parallel()
+
+	blank := "   "
+	repo := &fakeRepository{}
+	svc := newTestService(repo)
+
+	if _, err := svc.CreateMember(context.Background(), CreateMemberInput{
+		Name:  "  Ada Lovelace  ",
+		Email: "  Ada@Example.COM ",
+		Phone: &blank,
+	}); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	if repo.createMemberParams.Name != "Ada Lovelace" {
+		t.Fatalf("name = %q, want trimmed name", repo.createMemberParams.Name)
+	}
+	if repo.createMemberParams.Email != "ada@example.com" {
+		t.Fatalf("email = %q, want normalized email", repo.createMemberParams.Email)
+	}
+	if repo.createMemberParams.Phone != nil {
+		t.Fatalf("phone = %q, want nil", *repo.createMemberParams.Phone)
+	}
+}
+
+func TestCreateMemberRejectsInvalidEmail(t *testing.T) {
+	t.Parallel()
+
+	svc := newTestService(&fakeRepository{})
+
+	_, err := svc.CreateMember(context.Background(), CreateMemberInput{
+		Name:  "Ada Lovelace",
+		Email: "not-an-email",
+	})
+	if !errors.Is(err, domain.ErrInvalidInput) {
+		t.Fatalf("got error %v, want %v", err, domain.ErrInvalidInput)
 	}
 }
 

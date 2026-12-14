@@ -25,6 +25,18 @@ alwaysApply: true
 - `DELETE /api/v1/books/{id}` — Delete a book
 - `POST   /api/v1/books/{id}/borrow` — Borrow a book (decrements `available_copies`)
 - `POST   /api/v1/loans/{id}/return` — Return a book (increments `available_copies`)
+- `GET    /api/v1/members` — List members
+- `POST   /api/v1/members` — Create a member
+- `GET    /api/v1/members/{id}` — Get single member details
+- `PUT    /api/v1/members/{id}` — Update a member
+- `DELETE /api/v1/members/{id}` — Delete a member
+- `GET    /api/v1/authors` — List authors
+- `POST   /api/v1/authors` — Create an author
+- `GET    /api/v1/authors/{id}` — Get single author details
+- `PUT    /api/v1/authors/{id}` — Update an author
+- `DELETE /api/v1/authors/{id}` — Delete an author
+- `GET    /api/v1/loans` — List loans (supports `?search=`, `?status=`, `?page=`, `?limit=`)
+- Contract source of truth: `backend/openapi.yaml`; regenerate `frontend/src/types/generated.ts`.
 
 ## Date & ID Formats
 - All IDs are UUID v4 strings (`"550e8400-e29b-41d4-a716-446655440000"`).

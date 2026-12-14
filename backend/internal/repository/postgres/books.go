@@ -12,6 +12,10 @@ import (
 const bookColumns = `b.id, b.title, b.isbn, b.published_year, b.total_copies,
 	b.available_copies, b.author_id, b.created_at, b.updated_at`
 
+const bookAuthorColumns = `a.id, a.name, a.bio, a.created_at`
+
+const bookWithAuthorColumns = bookColumns + `, ` + bookAuthorColumns
+
 const bookSearchClause = `($1 = '' OR b.title ILIKE $2 OR b.isbn ILIKE $2 OR a.name ILIKE $2)`
 
 func scanBook(row pgx.Row) (domain.Book, error) {
@@ -28,6 +32,31 @@ func scanBook(row pgx.Row) (domain.Book, error) {
 		&book.UpdatedAt,
 	)
 	return book, err
+}
+
+func scanBookWithAuthor(row pgx.Row) (domain.Book, error) {
+	var book domain.Book
+	var author domain.Author
+	err := row.Scan(
+		&book.ID,
+		&book.Title,
+		&book.ISBN,
+		&book.PublishedYear,
+		&book.TotalCopies,
+		&book.AvailableCopies,
+		&book.AuthorID,
+		&book.CreatedAt,
+		&book.UpdatedAt,
+		&author.ID,
+		&author.Name,
+		&author.Bio,
+		&author.CreatedAt,
+	)
+	if err != nil {
+		return domain.Book{}, err
+	}
+	book.Author = &author
+	return book, nil
 }
 
 func (r *Repository) ListBooks(
@@ -48,7 +77,7 @@ func (r *Repository) ListBooks(
 	}
 
 	const listQuery = `
-		SELECT ` + bookColumns + `
+		SELECT ` + bookWithAuthorColumns + `
 		FROM books b
 		JOIN authors a ON a.id = b.author_id
 		WHERE ` + bookSearchClause + `
@@ -64,7 +93,7 @@ func (r *Repository) ListBooks(
 
 	books := make([]domain.Book, 0, filter.Limit)
 	for rows.Next() {
-		book, err := scanBook(rows)
+		book, err := scanBookWithAuthor(rows)
 		if err != nil {
 			return nil, 0, err
 		}
@@ -78,8 +107,12 @@ func (r *Repository) ListBooks(
 }
 
 func (r *Repository) GetBook(ctx context.Context, id string) (domain.Book, error) {
-	const query = `SELECT ` + bookColumns + ` FROM books b WHERE b.id = $1`
-	book, err := scanBook(r.db.QueryRow(ctx, query, id))
+	const query = `
+		SELECT ` + bookWithAuthorColumns + `
+		FROM books b
+		JOIN authors a ON a.id = b.author_id
+		WHERE b.id = $1`
+	book, err := scanBookWithAuthor(r.db.QueryRow(ctx, query, id))
 	if err != nil {
 		return domain.Book{}, mapError(err, "Book not found.")
 	}

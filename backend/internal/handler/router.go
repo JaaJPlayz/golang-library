@@ -59,6 +59,14 @@ func New(svc *service.Service, logger *slog.Logger, pinger Pinger) http.Handler 
 			r.Get("/", api.listLoans)
 			r.Post("/{id}/return", api.returnLoan)
 		})
+
+		r.Route("/members", func(r chi.Router) {
+			r.Get("/", api.listMembers)
+			r.Post("/", api.createMember)
+			r.Get("/{id}", api.getMember)
+			r.Put("/{id}", api.updateMember)
+			r.Delete("/{id}", api.deleteMember)
+		})
 	})
 
 	return router

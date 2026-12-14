@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { BookOpenIcon, SearchIcon } from "lucide-react";
-import { listAuthors, listBooks } from "@/lib/api";
+import { listAllAuthors, listBooks } from "@/lib/api";
 import { readPage, readString } from "@/lib/search-params";
 import type { SearchParams } from "@/lib/search-params";
 import { PageHeader } from "@/components/page-header";
@@ -46,7 +46,7 @@ async function BooksContent({
   try {
     [books, authors] = await Promise.all([
       listBooks({ search, page, limit: PAGE_SIZE }),
-      listAuthors({ limit: 100 }),
+      listAllAuthors(),
     ]);
   } catch {
     return <ErrorState title="Could not load books" />;
@@ -57,7 +57,7 @@ async function BooksContent({
       <PageHeader
         title="Books"
         description="Search the catalog, manage copies and lend titles to members."
-        actions={<AddBookButton authors={authors.data} />}
+        actions={<AddBookButton authors={authors} />}
       />
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -109,7 +109,7 @@ async function BooksContent({
         />
       ) : (
         <>
-          <BooksTable books={books.data} authors={authors.data} />
+          <BooksTable books={books.data} authors={authors} />
           <Pagination
             page={books.page}
             limit={books.limit || PAGE_SIZE}

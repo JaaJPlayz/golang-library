@@ -20,6 +20,7 @@ const (
 	maxNameLength   = 255
 	maxBioLength    = 2000
 	maxEmailLength  = 255
+	maxPhoneLength  = 32
 )
 
 type Service struct {
@@ -55,6 +56,18 @@ type CreateAuthorInput struct {
 type UpdateAuthorInput struct {
 	Name string
 	Bio  *string
+}
+
+type CreateMemberInput struct {
+	Name  string
+	Email string
+	Phone *string
+}
+
+type UpdateMemberInput struct {
+	Name  string
+	Email string
+	Phone *string
 }
 
 type BorrowInput struct {
@@ -222,6 +235,68 @@ func (s *Service) DeleteAuthor(ctx context.Context, id string) error {
 	return s.repo.DeleteAuthor(ctx, id)
 }
 
+func (s *Service) ListMembers(
+	ctx context.Context,
+	search string,
+	page int,
+	limit int,
+) ([]domain.Member, int, error) {
+	page, limit = normalizePagination(page, limit)
+	return s.repo.ListMembers(ctx, repository.ListMembersFilter{
+		Search: strings.TrimSpace(search),
+		Page:   page,
+		Limit:  limit,
+	})
+}
+
+func (s *Service) GetMember(ctx context.Context, id string) (domain.Member, error) {
+	if err := validateID(id, "Member"); err != nil {
+		return domain.Member{}, err
+	}
+	return s.repo.GetMember(ctx, id)
+}
+
+func (s *Service) CreateMember(ctx context.Context, input CreateMemberInput) (domain.Member, error) {
+	params, err := normalizeMember(input.Name, input.Email, input.Phone)
+	if err != nil {
+		return domain.Member{}, err
+	}
+
+	return s.repo.CreateMember(ctx, repository.CreateMemberParams{
+		Name:  params.name,
+		Email: params.email,
+		Phone: params.phone,
+	})
+}
+
+func (s *Service) UpdateMember(
+	ctx context.Context,
+	id string,
+	input UpdateMemberInput,
+) (domain.Member, error) {
+	if err := validateID(id, "Member"); err != nil {
+		return domain.Member{}, err
+	}
+
+	params, err := normalizeMember(input.Name, input.Email, input.Phone)
+	if err != nil {
+		return domain.Member{}, err
+	}
+
+	return s.repo.UpdateMember(ctx, id, repository.UpdateMemberParams{
+		Name:  params.name,
+		Email: params.email,
+		Phone: params.phone,
+	})
+}
+
+func (s *Service) DeleteMember(ctx context.Context, id string) error {
+	if err := validateID(id, "Member"); err != nil {
+		return err
+	}
+	return s.repo.DeleteMember(ctx, id)
+}
+
 func (s *Service) ListLoans(
 	ctx context.Context,
 	search string,
@@ -262,16 +337,9 @@ func (s *Service) BorrowBook(
 		return domain.Loan{}, domain.Invalid(fmt.Sprintf("Member name must be at most %d characters.", maxNameLength))
 	}
 
-	memberEmail := strings.TrimSpace(input.MemberEmail)
-	if memberEmail == "" {
-		return domain.Loan{}, domain.Invalid("Member email is required.")
-	}
-	if len(memberEmail) > maxEmailLength {
-		return domain.Loan{}, domain.Invalid(fmt.Sprintf("Member email must be at most %d characters.", maxEmailLength))
-	}
-	address, err := mail.ParseAddress(memberEmail)
-	if err != nil || address.Address != memberEmail {
-		return domain.Loan{}, domain.Invalid("Member email must be a valid email address.")
+	memberEmail, err := normalizeEmail(input.MemberEmail)
+	if err != nil {
+		return domain.Loan{}, err
 	}
 
 	due := dateOnly(input.DueDate)
@@ -337,6 +405,64 @@ func (s *Service) ReturnLoan(ctx context.Context, loanID string) (domain.Loan, e
 	}
 
 	return loan, nil
+}
+
+type normalizedMember struct {
+	name  string
+	email string
+	phone *string
+}
+
+func normalizeMember(name, email string, phone *string) (normalizedMember, error) {
+	normalizedName, err := normalizeName(name)
+	if err != nil {
+		return normalizedMember{}, err
+	}
+
+	normalizedEmail, err := normalizeEmail(email)
+	if err != nil {
+		return normalizedMember{}, err
+	}
+
+	normalizedPhone, err := normalizePhone(phone)
+	if err != nil {
+		return normalizedMember{}, err
+	}
+
+	return normalizedMember{
+		name:  normalizedName,
+		email: normalizedEmail,
+		phone: normalizedPhone,
+	}, nil
+}
+
+func normalizeEmail(email string) (string, error) {
+	email = strings.ToLower(strings.TrimSpace(email))
+	if email == "" {
+		return "", domain.Invalid("Email is required.")
+	}
+	if len(email) > maxEmailLength {
+		return "", domain.Invalid(fmt.Sprintf("Email must be at most %d characters.", maxEmailLength))
+	}
+	address, err := mail.ParseAddress(email)
+	if err != nil || address.Address != email {
+		return "", domain.Invalid("Email must be a valid email address.")
+	}
+	return email, nil
+}
+
+func normalizePhone(phone *string) (*string, error) {
+	if phone == nil {
+		return nil, nil
+	}
+	trimmed := strings.TrimSpace(*phone)
+	if trimmed == "" {
+		return nil, nil
+	}
+	if len(trimmed) > maxPhoneLength {
+		return nil, domain.Invalid(fmt.Sprintf("Phone must be at most %d characters.", maxPhoneLength))
+	}
+	return &trimmed, nil
 }
 
 func normalizePagination(page, limit int) (int, int) {

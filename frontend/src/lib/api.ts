@@ -9,6 +9,8 @@ import type {
   ListResponse,
   Loan,
   LoanListQuery,
+  Member,
+  MemberInput,
 } from "@/types/api";
 
 const API_BASE_URL = (
@@ -218,6 +220,24 @@ export function listAuthors(query?: ListQuery): Promise<ListResponse<Author>> {
   ).then((payload) => normalizeList<Author>(payload));
 }
 
+/**
+ * Fetch every author by walking the paginated list. The API caps `limit` at
+ * 100, so forms that need the full author list must page through it.
+ */
+export async function listAllAuthors(): Promise<Author[]> {
+  const pageSize = 100;
+  const first = await listAuthors({ page: 1, limit: pageSize });
+  const authors = [...first.data];
+  const pageCount = Math.ceil(first.total / (first.limit || pageSize));
+
+  for (let page = 2; page <= pageCount; page += 1) {
+    const next = await listAuthors({ page, limit: pageSize });
+    authors.push(...next.data);
+  }
+
+  return authors;
+}
+
 export function getAuthor(id: string): Promise<Author> {
   return apiRequest<Author>(`/api/v1/authors/${encodeURIComponent(id)}`);
 }
@@ -238,6 +258,44 @@ export function updateAuthor(id: string, input: AuthorInput): Promise<Author> {
 
 export function deleteAuthor(id: string): Promise<void> {
   return apiRequest<void>(`/api/v1/authors/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+}
+
+/* -------------------------------------------------------------------------- */
+/*                                  Members                                   */
+/* -------------------------------------------------------------------------- */
+
+export function listMembers(query?: ListQuery): Promise<ListResponse<Member>> {
+  return apiRequest<unknown>(
+    `/api/v1/members${buildQuery({
+      search: query?.search,
+      page: query?.page,
+      limit: query?.limit,
+    })}`,
+  ).then((payload) => normalizeList<Member>(payload));
+}
+
+export function getMember(id: string): Promise<Member> {
+  return apiRequest<Member>(`/api/v1/members/${encodeURIComponent(id)}`);
+}
+
+export function createMember(input: MemberInput): Promise<Member> {
+  return apiRequest<Member>("/api/v1/members", {
+    method: "POST",
+    body: jsonBody(input),
+  });
+}
+
+export function updateMember(id: string, input: MemberInput): Promise<Member> {
+  return apiRequest<Member>(`/api/v1/members/${encodeURIComponent(id)}`, {
+    method: "PUT",
+    body: jsonBody(input),
+  });
+}
+
+export function deleteMember(id: string): Promise<void> {
+  return apiRequest<void>(`/api/v1/members/${encodeURIComponent(id)}`, {
     method: "DELETE",
   });
 }
