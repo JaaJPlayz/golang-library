@@ -1,0 +1,31 @@
+---
+description: Monorepo architecture, REST API contracts, and shared conventions between Next.js and Go
+globs: ["**/*"]
+alwaysApply: true
+---
+
+# Architecture & API Contract
+
+## Repository Layout
+- `backend/cmd/api/main.go` — Application entrypoint, dependency injection, HTTP server setup
+- `backend/internal/domain/` — Core domain entities and custom errors
+- `backend/internal/handler/` — HTTP handlers, request parsing, JSON responses
+- `backend/internal/service/` — Business logic (e.g., decrementing `available_copies` on checkout)
+- `backend/internal/repository/` — PostgreSQL queries
+- `frontend/src/app/` — Next.js App Router pages and layouts
+- `frontend/src/components/` — Reusable UI components
+- `frontend/src/lib/api.ts` — Typed HTTP client for the Go backend
+- `frontend/src/types/api.ts` — Shared TypeScript interfaces matching Go DTOs
+
+## REST Endpoints Convention
+- `GET    /api/v1/books` — List books (supports `?search=`, `?page=`, `?limit=`)
+- `POST   /api/v1/books` — Create a book
+- `GET    /api/v1/books/{id}` — Get single book details
+- `PUT    /api/v1/books/{id}` — Update a book
+- `DELETE /api/v1/books/{id}` — Delete a book
+- `POST   /api/v1/books/{id}/borrow` — Borrow a book (decrements `available_copies`)
+- `POST   /api/v1/loans/{id}/return` — Return a book (increments `available_copies`)
+
+## Date & ID Formats
+- All IDs are UUID v4 strings (`"550e8400-e29b-41d4-a716-446655440000"`).
+- All timestamps are RFC3339 / ISO-8601 UTC strings (`"2026-12-14T12:00:00Z"`).

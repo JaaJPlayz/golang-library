@@ -1,0 +1,10 @@
+You are working on a full-stack Library CRUD application:
+- Backend: Go (REST API, PostgreSQL, layered handler -> service -> repository architecture) in `/backend`.
+- Frontend: Next.js App Router (TypeScript, Tailwind CSS, Server Components + Server Actions) in `/frontend`.
+
+Key rules:
+1. Keep frontend and backend strictly decoupled via `/api/v1/*` JSON endpoints.
+2. Keep TypeScript types in `frontend/src/types/api.ts` synchronized with Go JSON DTOs.
+3. Use database transactions in Go for book borrowing/returning operations.
+4. Use Zod validation on the frontend and explicit error wrapping (`%w`) in Go.
+5. Prefer Server Components and Server Actions in Next.js; minimize `"use client"`.

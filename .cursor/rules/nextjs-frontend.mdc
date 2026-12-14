@@ -1,0 +1,21 @@
+---
+description: Next.js App Router, TypeScript, Tailwind CSS, and component patterns
+globs: ["frontend/**/*.ts", "frontend/**/*.tsx"]
+alwaysApply: false
+---
+
+# Next.js Frontend Standards
+
+## Rendering & Data Fetching
+- Fetch initial CRUD lists in Server Components (`page.tsx`) using `cache: "no-store"` or tag-based revalidation (`next: { tags: ['books'] }`).
+- Mutate data using Next.js Server Actions (`frontend/src/actions/books.ts`) that call the Go API and trigger `revalidateTag('books')`.
+- Never call the database directly from Next.js; always route through the Go backend API.
+
+## TypeScript & Forms
+- Enable `strict: true`. Avoid `any` and non-null assertions (`!`).
+- Define form schemas with `zod` and share validation rules between client forms and Server Actions.
+- Use descriptive loading states (skeletons or disabled submit buttons with spinners) during mutations.
+
+## UI & Styling
+- Use Tailwind CSS utility classes cleanly; avoid inline `style={{}}` attributes.
+- Ensure all forms have proper `<label>` associations, accessible error messages, and keyboard navigation.

@@ -1,0 +1,28 @@
+---
+description: Go backend coding standards, error handling, HTTP handlers, and database patterns
+globs: ["backend/**/*.go"]
+alwaysApply: false
+---
+
+# Go Backend Standards
+
+## Code Organization & Style
+- Keep `main.go` minimal: load config, initialize DB pool, wire dependencies, start `http.Server` with graceful shutdown.
+- Use `log/slog` for structured JSON logging. Never use `fmt.Println` for application logs.
+- Use `context.Context` for all DB queries and external calls.
+
+## HTTP Handler Pattern
+- Decode JSON with `json.NewDecoder(r.Body)` and disallow unknown fields when appropriate.
+- Always set `w.Header().Set("Content-Type", "application/json")`.
+- Map domain errors to HTTP status codes centrally:
+  - `domain.ErrNotFound` -> `404 Not Found`
+  - `domain.ErrConflict` (e.g., duplicate ISBN) -> `409 Conflict`
+  - `domain.ErrInvalidInput` -> `400 Bad Request`
+  - `domain.ErrNoCopiesAvailable` -> `422 Unprocessable Entity`
+
+## Database & Transactions
+- Use database transactions (`pgx.Tx`) when borrowing or returning a book so creating/updating the `loans` record and updating `books.available_copies` happen atomically.
+- Prevent `available_copies` from dropping below `0` via both service logic and a SQL `CHECK (available_copies >= 0)` constraint.
+
+## Testing
+- Write table-driven unit tests (`*_test.go`) for `internal/service` using repository interfaces/mocks.
