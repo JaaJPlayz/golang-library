@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  output: "standalone",
+  // The Docker image builds a self-contained server; local `next start` does not.
+  output: process.env.NEXT_STANDALONE === "true" ? "standalone" : undefined,
   /* config options here */
   experimental: {
     agentFeedback: true,
